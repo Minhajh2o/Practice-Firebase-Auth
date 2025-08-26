@@ -1,12 +1,14 @@
-import{createUserWithEmailAndPassword} from 'firebase/auth'
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase.init";
-import { FaEye, FaEyeSlash } from 'react-icons/fa';
-import { useState } from 'react';
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { useRef, useState } from "react";
 
 const Login = () => {
-  // const [errorMessage, setErrorMessage] = useState("");
+  const [userFound, setUserFound] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  
+  const emailRef = useRef();
+
   const handleLogin = (event) => {
     event.preventDefault();
     // Handle login logic here
@@ -14,16 +16,41 @@ const Login = () => {
     const email = event.target.email.value;
     const password = event.target.password.value;
 
-    // create user
-    createUserWithEmailAndPassword(auth, email, password)
-    .then(result =>{
-      const user = result.user;
-      console.log(user);
-    })
-    .catch((error) => {
-    console.log(error.message);
-  });
-}
+    // Reset error states
+    setErrorMessage("");
+
+    // Sign in the user
+    signInWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        // Signed in
+        if (!userCredential.user.emailVerified) {
+          alert("Please verify your email before logging in.");
+          return;
+        }
+        const user = userCredential.user;
+        setUserFound(true);
+        console.log(user);
+      })
+      .catch((error) => {
+        setErrorMessage(error.message);
+        console.error(error.message);
+      });
+  };
+
+  const handlePassReset = () => {
+    console.log(emailRef.current.value);
+    const email = emailRef.current.value;
+
+    sendPasswordResetEmail(auth, email)
+      .then(() => {
+        // Password reset email sent!
+        alert("Check your email for password reset instructions.");
+        console.log("Password reset email sent!");
+      })
+      .catch((error) => {
+        console.log(error.message);
+      });
+  };
 
   return (
     <div className="hero bg-base-200 min-h-screen">
@@ -46,22 +73,28 @@ const Login = () => {
                 type="email"
                 className="input"
                 placeholder="Email"
+                ref={emailRef}
               />
-                <label className="label">Password</label>
-              <div className='relative'>
-              <input
-                required
-                name="password"
-                type={showPassword ? "text" : "password"}
-                className="input"
-                placeholder="Password"
-              />
-              <span onClick={() => setShowPassword(!showPassword)} className='absolute right-8 top-1/2 transform -translate-y-1/2'>
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
-              </span>
+              <label className="label">Password</label>
+              <div className="relative">
+                <input
+                  required
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  className="input"
+                  placeholder="Password"
+                />
+                <span
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-8 top-1/2 transform -translate-y-1/2 z-10"
+                >
+                  {showPassword ? <FaEyeSlash /> : <FaEye />}
+                </span>
               </div>
               <div>
-                <a className="link link-hover">Forgot password?</a>
+                <a onClick={handlePassReset} className="link link-hover">
+                  Forgot password?
+                </a>
               </div>
               <button type="submit" className="btn btn-neutral mt-4">
                 Login
@@ -75,6 +108,8 @@ const Login = () => {
             </form>
           </div>
         </div>
+        {userFound && alert("Login successful")}
+        {errorMessage && alert(errorMessage)}
       </div>
     </div>
   );

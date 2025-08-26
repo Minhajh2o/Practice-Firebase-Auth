@@ -1,4 +1,4 @@
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { auth } from "../firebase.init";
 import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
@@ -29,7 +29,11 @@ const Signup = () => {
       return;
     }
 
-    if (!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$/.test(password)){
+    if (
+      !/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$/.test(
+        password
+      )
+    ) {
       setRegexError(true);
       return;
     }
@@ -44,14 +48,19 @@ const Signup = () => {
       .then((result) => {
         const user = result.user;
         setUserCreated(true);
+        sendEmailVerification(auth.currentUser).then(() => {
+          // Email verification sent!
+          console.log("Email verification sent!");
+          // ...
+        });
         console.log(user);
       })
       .catch((error) => {
-          setErrorMessage(error.message);
-          console.log(error.message);
+        setErrorMessage(error.message);
+        console.log(error.message);
       });
-    
-    if(userCreated){
+
+    if (userCreated) {
       alert("User created successfully");
     }
   };
@@ -89,7 +98,7 @@ const Signup = () => {
                   />
                   <span
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-8 top-1/2 transform -translate-y-1/2"
+                    className="absolute right-8 top-1/2 transform -translate-y-1/2 z-10"
                   >
                     {showPassword ? <FaEyeSlash /> : <FaEye />}
                   </span>
@@ -105,7 +114,7 @@ const Signup = () => {
                   />
                   <span
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-8 top-1/2 transform -translate-y-1/2"
+                    className="absolute right-8 top-1/2 transform -translate-y-1/2 z-10"
                   >
                     {showPassword ? <FaEyeSlash /> : <FaEye />}
                   </span>
@@ -123,7 +132,11 @@ const Signup = () => {
                   <a className="link link-hover">Forgot password?</a>
                 </div>
                 <label className="label">
-                  <input name="checkbox" type="checkbox" className="checkbox checkbox-sm" />
+                  <input
+                    name="checkbox"
+                    type="checkbox"
+                    className="checkbox checkbox-sm"
+                  />
                   Accept terms and conditions
                 </label>
                 <button className="btn btn-neutral mt-4">Signup</button>
